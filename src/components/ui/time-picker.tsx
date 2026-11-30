@@ -108,7 +108,7 @@ export function TimePicker({
           <SheetContent
             side="bottom"
             showCloseButton={false}
-            className="gap-0 rounded-t-3xl px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            className="gap-0 rounded-t-3xl bg-card px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
           >
             <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/25" />
             <SheetHeader className="px-0 pt-3 pb-2 text-left">
@@ -249,10 +249,11 @@ function MobileTimeWheel({
       <div className="relative mx-auto flex w-full max-w-xs items-center justify-center gap-1">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-1/2 h-11 -translate-y-1/2 rounded-xl bg-muted"
+          className="pointer-events-none absolute inset-x-0 top-1/2 h-11 -translate-y-1/2 rounded-xl bg-primary/10 ring-1 ring-primary/30 ring-inset"
         />
         {amPm ? (
           <WheelColumn
+            loop
             label={t("common.hour")}
             options={HOUR_12_OPTIONS}
             value={hour12}
@@ -265,16 +266,18 @@ function MobileTimeWheel({
           />
         ) : (
           <WheelColumn
+            loop
             label={t("common.hour")}
             options={HOUR_OPTIONS}
             value={draft.hour}
             onChange={(hour) => setDraft((d) => ({ ...d, hour }))}
           />
         )}
-        <span aria-hidden className="relative text-xl font-semibold">
+        <span aria-hidden className="relative text-xl font-bold text-primary">
           :
         </span>
         <WheelColumn
+          loop
           label={t("common.minute")}
           options={MINUTE_OPTIONS}
           value={draft.minute}
@@ -318,49 +321,76 @@ function MobileTimeWheel({
 const ITEM_HEIGHT = 44;
 const VISIBLE_ITEMS = 5;
 
+/** Copies of the option list rendered for looping columns; the view recenters on the middle copy. */
+const LOOP_COPIES = 9;
+const RECENTER_DELAY_MS = 150;
+
 function WheelColumn({
   label,
   options,
   value,
   onChange,
+  loop = false,
 }: {
   label: string;
   options: readonly string[];
   value: string;
   onChange: (value: string) => void;
+  loop?: boolean;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
-  const selectedIndex = Math.max(0, options.indexOf(value));
-  const [activeIndex, setActiveIndex] = React.useState(selectedIndex);
+  const recenterTimer = React.useRef<number | undefined>(undefined);
+  const count = options.length;
+  const copies = loop ? LOOP_COPIES : 1;
+  const middleOffset = Math.floor(copies / 2) * count;
+  const items = React.useMemo(
+    () => Array.from({ length: count * copies }, (_, i) => options[i % count]),
+    [options, count, copies],
+  );
+  const [activeIndex, setActiveIndex] = React.useState(
+    () => middleOffset + Math.max(0, options.indexOf(value)),
+  );
 
   React.useLayoutEffect(() => {
-    if (ref.current) ref.current.scrollTop = selectedIndex * ITEM_HEIGHT;
+    if (ref.current) ref.current.scrollTop = activeIndex * ITEM_HEIGHT;
     // Only position on mount; afterwards the scroll position drives the value.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const indexAt = (scrollTop: number) =>
-    Math.min(options.length - 1, Math.max(0, Math.round(scrollTop / ITEM_HEIGHT)));
+  React.useEffect(() => () => window.clearTimeout(recenterTimer.current), []);
+
+  const clampIndex = (index: number) =>
+    Math.min(items.length - 1, Math.max(0, index));
 
   const handleScroll = () => {
     const el = ref.current;
     if (!el) return;
-    const index = indexAt(el.scrollTop);
+    const index = clampIndex(Math.round(el.scrollTop / ITEM_HEIGHT));
     setActiveIndex(index);
-    if (options[index] !== value) onChange(options[index]);
+    if (items[index] !== value) onChange(items[index]);
+
+    if (!loop) return;
+    window.clearTimeout(recenterTimer.current);
+    recenterTimer.current = window.setTimeout(() => {
+      const settled = clampIndex(Math.round(el.scrollTop / ITEM_HEIGHT));
+      const centered = middleOffset + (settled % count);
+      if (centered === settled) return;
+      el.scrollTop = centered * ITEM_HEIGHT;
+      setActiveIndex(centered);
+    }, RECENTER_DELAY_MS);
   };
 
   const scrollToIndex = (index: number) => {
-    ref.current?.scrollTo({ top: index * ITEM_HEIGHT, behavior: "smooth" });
+    ref.current?.scrollTo({
+      top: clampIndex(index) * ITEM_HEIGHT,
+      behavior: "smooth",
+    });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      const delta = e.key === "ArrowDown" ? 1 : -1;
-      scrollToIndex(
-        Math.min(options.length - 1, Math.max(0, activeIndex + delta)),
-      );
+      scrollToIndex(activeIndex + (e.key === "ArrowDown" ? 1 : -1));
     }
   };
 
@@ -383,9 +413,9 @@ function WheelColumn({
         "focus-visible:ring-2 focus-visible:ring-ring",
       )}
     >
-      {options.map((option, index) => (
+      {items.map((option, index) => (
         <button
-          key={option}
+          key={index}
           type="button"
           role="option"
           tabIndex={-1}
@@ -393,10 +423,10 @@ function WheelColumn({
           onClick={() => scrollToIndex(index)}
           style={{ height: ITEM_HEIGHT }}
           className={cn(
-            "flex w-full snap-center items-center justify-center text-lg tabular-nums transition-colors",
+            "flex w-full snap-center items-center justify-center tabular-nums transition-colors",
             index === activeIndex
-              ? "font-semibold text-foreground"
-              : "text-muted-foreground",
+              ? "text-xl font-bold text-primary"
+              : "text-lg text-muted-foreground",
           )}
         >
           {option}
