@@ -108,7 +108,7 @@ export function TimePicker({
           <SheetContent
             side="bottom"
             showCloseButton={false}
-            className="gap-0 rounded-t-3xl bg-card px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            className="gap-0 rounded-t-3xl bg-white/96 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
           >
             <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/25" />
             <SheetHeader className="px-0 pt-3 pb-2 text-left">
