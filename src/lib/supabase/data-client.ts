@@ -25,10 +25,20 @@ export function createSupabaseDataClient(signal: AbortSignal): SupabaseClient<Da
   const anonKey = getSupabaseAnonKey();
   if (!url || !anonKey || !isSupabaseConfigured()) return null;
   return createClient<Database>(url, anonKey, {
-    accessToken: async () => getAccountAccessToken(),
+    // Never return null — supabase-js falls back to the anon key, and RLS then
+    // returns empty lists with no error (looks like "save worked, history empty").
+    accessToken: async () => {
+      const token = getAccountAccessToken();
+      if (!token) throw new Error("Not signed in");
+      return token;
+    },
     global: {
       fetch: (input, init) =>
-        fetch(input, { ...init, signal: mergeSignals(signal, init?.signal) }),
+        fetch(input, {
+          ...init,
+          cache: "no-store",
+          signal: mergeSignals(signal, init?.signal),
+        }),
     },
     auth: {
       persistSession: false,

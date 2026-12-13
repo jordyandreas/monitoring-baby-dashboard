@@ -31,7 +31,7 @@ export function PottyPageContent() {
 
   return (
     <LogScreen>
-      <PottyLogForm />
+      <PottyLogForm onSaved={(entry) => summary.selectHistoryDate(entry.date)} />
       <DayCountCard
         items={[
           { label: t("potty.pee"), value: String(day.filter((entry) => entry.kind === "pee").length) },
@@ -49,7 +49,9 @@ export function PottyPageContent() {
         emptyLabel={t("potty.empty")}
         emptyIcon="potty"
         onDelete={(id) => {
-          void commitSave("potty", () => deletePotty(id), "delete", undefined, "potty");
+          void commitSave("potty", () => deletePotty(id), "delete", undefined, "potty", undefined, {
+            removeId: id,
+          });
         }}
         onEdit={setEditingId}
       />
@@ -64,7 +66,16 @@ export function PottyPageContent() {
       >
         <DialogContent className="max-h-[min(90vh,760px)] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
           <DialogTitle className="sr-only">{t("potty.edit")}</DialogTitle>
-          {editing ? <PottyLogForm key={editing.id} initial={editing} onSaved={() => setEditingId(null)} /> : null}
+          {editing ? (
+            <PottyLogForm
+              key={editing.id}
+              initial={editing}
+              onSaved={(entry) => {
+                summary.selectHistoryDate(entry.date);
+                setEditingId(null);
+              }}
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
     </LogScreen>

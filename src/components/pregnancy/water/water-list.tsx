@@ -58,7 +58,9 @@ export function WaterList({
           confirmTitle={t("common.confirmTitle")}
           confirmBody={t("water.deleteConfirm")}
           onDelete={(id) => {
-            void commitSave("water", () => deleteWater(id), "delete", undefined, "water");
+            void commitSave("water", () => deleteWater(id), "delete", undefined, "water", undefined, {
+              removeId: id,
+            });
           }}
         />
       ) : (
@@ -88,8 +90,10 @@ export function WaterList({
             confirmTitle={t("common.confirmTitle")}
             confirmBody={t("water.deleteConfirm")}
             onDelete={(id) => {
-            void commitSave("water", () => deleteWater(id), "delete", undefined, "water");
-          }}
+              void commitSave("water", () => deleteWater(id), "delete", undefined, "water", undefined, {
+                removeId: id,
+              });
+            }}
           />
         </>
       )}

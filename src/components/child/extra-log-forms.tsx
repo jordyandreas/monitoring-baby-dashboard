@@ -32,7 +32,7 @@ export function FoodLogForm({
   initial,
   embedded,
 }: {
-  onSaved?: () => void;
+  onSaved?: (entry: FoodEntry) => void;
   initial?: FoodEntry;
   embedded?: boolean;
 }) {
@@ -61,9 +61,17 @@ export function FoodLogForm({
           slot,
           ...(allergy.trim() ? { allergyNote: allergy.trim() } : {}),
         };
-        void commitSave("food", () => saveFood(entry), editing ? "update" : "save", undefined, "food").then((ok) => {
+        void commitSave(
+          "food",
+          () => saveFood(entry),
+          editing ? "update" : "save",
+          undefined,
+          "food",
+          undefined,
+          { upsert: entry },
+        ).then((ok) => {
           if (!ok) return;
-          onSaved?.();
+          onSaved?.(entry);
           if (editing) return;
           setName("");
           setAllergy("");
@@ -102,7 +110,7 @@ export function TemperatureLogForm({
   initial,
   embedded,
 }: {
-  onSaved?: () => void;
+  onSaved?: (entry: HealthEntry) => void;
   initial?: HealthEntry;
   embedded?: boolean;
 }) {
@@ -136,9 +144,11 @@ export function TemperatureLogForm({
           editing ? "update" : "save",
           undefined,
           "temperature",
+          undefined,
+          { upsert: entry },
         ).then((ok) => {
           if (!ok) return;
-          onSaved?.();
+          onSaved?.(entry);
           if (editing) return;
           setTemp("");
           setTime(getCurrentTimeString());
@@ -164,7 +174,7 @@ export function MedicineLogForm({
   initial,
   embedded,
 }: {
-  onSaved?: () => void;
+  onSaved?: (entry: HealthEntry) => void;
   initial?: HealthEntry;
   embedded?: boolean;
 }) {
@@ -198,9 +208,11 @@ export function MedicineLogForm({
           editing ? "update" : "save",
           undefined,
           "medicine",
+          undefined,
+          { upsert: entry },
         ).then((ok) => {
           if (!ok) return;
-          onSaved?.();
+          onSaved?.(entry);
           if (editing) return;
           setName("");
           setDose("");
@@ -233,7 +245,7 @@ export function PottyLogForm({
   initial,
   embedded,
 }: {
-  onSaved?: () => void;
+  onSaved?: (entry: PottyEntry) => void;
   initial?: PottyEntry;
   embedded?: boolean;
 }) {
@@ -257,13 +269,19 @@ export function PottyLogForm({
           time,
           kind,
         };
-        void commitSave("potty", () => savePotty(entry), editing ? "update" : "save", undefined, "potty").then(
-          (ok) => {
-            if (!ok) return;
-            onSaved?.();
-            if (!editing) setTime(getCurrentTimeString());
-          },
-        );
+        void commitSave(
+          "potty",
+          () => savePotty(entry),
+          editing ? "update" : "save",
+          undefined,
+          "potty",
+          undefined,
+          { upsert: entry },
+        ).then((ok) => {
+          if (!ok) return;
+          onSaved?.(entry);
+          if (!editing) setTime(getCurrentTimeString());
+        });
       }}
     >
       <DateTimeFields date={date} time={time} onDate={setDate} onTime={setTime} />

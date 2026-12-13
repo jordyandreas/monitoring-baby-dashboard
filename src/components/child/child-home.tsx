@@ -313,11 +313,13 @@ export function ChildHome() {
             );
           })}
         </div>
-        {quick === "feed" ? <FeedLogForm /> : null}
-        {quick === "pump" ? <PumpLogForm /> : null}
-        {quick === "diaper" ? <DiaperLogForm /> : null}
-        {quick === "potty" ? <PottyLogForm /> : null}
-        {quick === "sleep" ? <SleepTracker entries={board.sleeps} /> : null}
+        {quick === "feed" ? <FeedLogForm onSaved={(entry) => setSelectedDate(entry.date)} /> : null}
+        {quick === "pump" ? <PumpLogForm onSaved={(entry) => setSelectedDate(entry.date)} /> : null}
+        {quick === "diaper" ? <DiaperLogForm onSaved={(entry) => setSelectedDate(entry.date)} /> : null}
+        {quick === "potty" ? <PottyLogForm onSaved={(entry) => setSelectedDate(entry.date)} /> : null}
+        {quick === "sleep" ? (
+          <SleepTracker entries={board.sleeps} onSaved={(entry) => setSelectedDate(entry.date)} />
+        ) : null}
       </section>
 
       <section className="space-y-3">
@@ -388,10 +390,17 @@ export function ChildHome() {
                           ? () => deleteHealth(parsed.id)
                           : () => deletePotty(parsed.id);
             const feature = parsed.kind === "temperature" || parsed.kind === "medicine" ? "health" : parsed.kind;
-            void commitSave(feature, remove, "delete", undefined, parsed.kind);
+            void commitSave(feature, remove, "delete", undefined, parsed.kind, undefined, {
+              removeId: parsed.id,
+            });
           }}
         />
-        <LogEditDialog editing={editingLog} board={board} onClose={() => setEditingLog(null)} />
+        <LogEditDialog
+          editing={editingLog}
+          board={board}
+          onClose={() => setEditingLog(null)}
+          onSavedDate={setSelectedDate}
+        />
       </section>
 
       <section className="space-y-3">
@@ -595,10 +604,12 @@ function LogEditDialog({
   editing,
   board,
   onClose,
+  onSavedDate,
 }: {
   editing: { kind: TimelineKind; id: string } | null;
   board: ChildStorage;
   onClose: () => void;
+  onSavedDate: (date: string) => void;
 }) {
   const { t } = useLocale();
   const feed = editing?.kind === "feed" ? board.feeds.find((entry) => entry.id === editing.id) : null;
@@ -631,6 +642,10 @@ function LogEditDialog({
               : potty
                 ? t("potty.edit")
                 : t("sleep.edit");
+  const afterSave = (entry: { date: string }) => {
+    onSavedDate(entry.date);
+    onClose();
+  };
 
   return (
     <Dialog
@@ -641,14 +656,16 @@ function LogEditDialog({
     >
       <DialogContent className="max-h-[min(90vh,760px)] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
-        {feed ? <FeedLogForm key={feed.id} initial={feed} onSaved={onClose} /> : null}
-        {pump ? <PumpLogForm key={pump.id} initial={pump} onSaved={onClose} /> : null}
-        {diaper ? <DiaperLogForm key={diaper.id} initial={diaper} onSaved={onClose} /> : null}
-        {sleep ? <SleepLogForm key={sleep.id} initial={sleep} entries={board.sleeps} onSaved={onClose} /> : null}
-        {food ? <FoodLogForm key={food.id} initial={food} onSaved={onClose} /> : null}
-        {temperature ? <TemperatureLogForm key={temperature.id} initial={temperature} onSaved={onClose} /> : null}
-        {medicine ? <MedicineLogForm key={medicine.id} initial={medicine} onSaved={onClose} /> : null}
-        {potty ? <PottyLogForm key={potty.id} initial={potty} onSaved={onClose} /> : null}
+        {feed ? <FeedLogForm key={feed.id} initial={feed} onSaved={afterSave} /> : null}
+        {pump ? <PumpLogForm key={pump.id} initial={pump} onSaved={afterSave} /> : null}
+        {diaper ? <DiaperLogForm key={diaper.id} initial={diaper} onSaved={afterSave} /> : null}
+        {sleep ? <SleepLogForm key={sleep.id} initial={sleep} entries={board.sleeps} onSaved={afterSave} /> : null}
+        {food ? <FoodLogForm key={food.id} initial={food} onSaved={afterSave} /> : null}
+        {temperature ? (
+          <TemperatureLogForm key={temperature.id} initial={temperature} onSaved={afterSave} />
+        ) : null}
+        {medicine ? <MedicineLogForm key={medicine.id} initial={medicine} onSaved={afterSave} /> : null}
+        {potty ? <PottyLogForm key={potty.id} initial={potty} onSaved={afterSave} /> : null}
       </DialogContent>
     </Dialog>
   );

@@ -50,7 +50,9 @@ export function KickList({
           confirmTitle={t("common.confirmTitle")}
           confirmBody={t("kicks.deleteConfirm")}
           onDelete={(id) => {
-            void commitSave("kicks", () => deleteKick(id), "delete", undefined, "kick");
+            void commitSave("kicks", () => deleteKick(id), "delete", undefined, "kick", undefined, {
+              removeId: id,
+            });
           }}
         />
       ) : (
@@ -75,8 +77,10 @@ export function KickList({
             confirmTitle={t("common.confirmTitle")}
             confirmBody={t("kicks.deleteConfirm")}
             onDelete={(id) => {
-            void commitSave("kicks", () => deleteKick(id), "delete", undefined, "kick");
-          }}
+              void commitSave("kicks", () => deleteKick(id), "delete", undefined, "kick", undefined, {
+                removeId: id,
+              });
+            }}
           />
         </>
       )}

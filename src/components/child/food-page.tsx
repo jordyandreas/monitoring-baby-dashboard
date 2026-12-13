@@ -30,7 +30,7 @@ export function FoodPageContent() {
 
   return (
     <LogScreen>
-      <FoodLogForm />
+      <FoodLogForm onSaved={(entry) => summary.selectHistoryDate(entry.date)} />
       <DayCountCard items={[{ label: t("food.dayCount"), value: String(dayCount) }]} />
       <ChildDayHistory
         selectedDate={summary.day}
@@ -42,7 +42,9 @@ export function FoodPageContent() {
         emptyLabel={t("food.empty")}
         emptyIcon="food"
         onDelete={(id) => {
-          void commitSave("food", () => deleteFood(id), "delete", undefined, "food");
+          void commitSave("food", () => deleteFood(id), "delete", undefined, "food", undefined, {
+            removeId: id,
+          });
         }}
         onEdit={setEditingId}
       />
@@ -54,7 +56,16 @@ export function FoodPageContent() {
       >
         <DialogContent className="max-h-[min(90vh,760px)] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
           <DialogTitle className="sr-only">{t("food.edit")}</DialogTitle>
-          {editing ? <FoodLogForm key={editing.id} initial={editing} onSaved={() => setEditingId(null)} /> : null}
+          {editing ? (
+            <FoodLogForm
+              key={editing.id}
+              initial={editing}
+              onSaved={(entry) => {
+                summary.selectHistoryDate(entry.date);
+                setEditingId(null);
+              }}
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
     </LogScreen>

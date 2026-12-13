@@ -79,3 +79,13 @@ export async function throwOnError<T extends { error: { message: string } | null
   if (result.error) throw new Error(result.error.message);
   return result;
 }
+
+/** Upsert/insert with `.select()` — empty data means RLS matched 0 rows (silent failure). */
+export async function requireSavedRows<T>(
+  result: { data: T[] | null; error: { message: string } | null },
+  emptyMessage: string,
+): Promise<T[]> {
+  if (result.error) throw new Error(result.error.message);
+  if (!result.data?.length) throw new Error(emptyMessage);
+  return result.data;
+}

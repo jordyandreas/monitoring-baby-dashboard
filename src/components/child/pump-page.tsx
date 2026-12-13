@@ -55,7 +55,7 @@ export function PumpPageContent() {
           />
         ) : null}
       </SideBySide>
-      <PumpLogForm />
+      <PumpLogForm onSaved={(entry) => summary.selectHistoryDate(entry.date)} />
       <PumpRangeSummary entries={pumps} link={summary} />
       <ChildDayHistory
         selectedDate={summary.day}
@@ -68,7 +68,9 @@ export function PumpPageContent() {
         emptyLabel={t("pump.empty")}
         emptyIcon="pump"
         onDelete={(id) => {
-          void commitSave("pump", () => deletePump(id), "delete", undefined, "pump");
+          void commitSave("pump", () => deletePump(id), "delete", undefined, "pump", undefined, {
+            removeId: id,
+          });
         }}
         onEdit={setEditingId}
       />
@@ -81,7 +83,14 @@ export function PumpPageContent() {
         <DialogContent className="max-h-[min(90vh,760px)] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
           <DialogTitle className="sr-only">{t("pump.edit")}</DialogTitle>
           {editing ? (
-            <PumpLogForm key={editing.id} initial={editing} onSaved={() => setEditingId(null)} />
+            <PumpLogForm
+              key={editing.id}
+              initial={editing}
+              onSaved={(entry) => {
+                summary.selectHistoryDate(entry.date);
+                setEditingId(null);
+              }}
+            />
           ) : null}
         </DialogContent>
       </Dialog>

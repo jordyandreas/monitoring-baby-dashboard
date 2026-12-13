@@ -1,6 +1,6 @@
 import { rowToWater, waterToRow } from "@/lib/supabase/mappers";
 import { DEFAULT_STORAGE, type WaterEntry, type WaterState } from "@/lib/pregnancy/types";
-import { throwOnError, withAccount } from "@/services/account";
+import { requireSavedRows, throwOnError, withAccount } from "@/services/account";
 
 export async function getWater(): Promise<WaterState> {
   return withAccount(async (supabase, userId) => {
@@ -8,7 +8,6 @@ export async function getWater(): Promise<WaterState> {
       supabase
         .from("water_logs")
         .select("*")
-        .eq("user_id", userId)
         .order("logged_date", { ascending: false })
         .order("logged_time", { ascending: false }),
       supabase.from("user_settings").select("glass_size_ml").eq("user_id", userId).maybeSingle(),
@@ -24,7 +23,10 @@ export async function getWater(): Promise<WaterState> {
 
 export async function insertWater(entry: WaterEntry): Promise<void> {
   await withAccount(async (supabase, userId) => {
-    await throwOnError(supabase.from("water_logs").insert(waterToRow(userId, entry)));
+    await requireSavedRows(
+      await supabase.from("water_logs").insert(waterToRow(userId, entry)).select("id"),
+      "Water was not saved",
+    );
   });
 }
 

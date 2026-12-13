@@ -40,7 +40,7 @@ export function DiaperPageContent() {
   return (
     <LogScreen>
       <LastLogLine items={lastItems} />
-      <DiaperLogForm />
+      <DiaperLogForm onSaved={(entry) => summary.selectHistoryDate(entry.date)} />
       <DiaperRangeSummary entries={diapers} link={summary} />
       <ChildDayHistory
         selectedDate={summary.day}
@@ -53,7 +53,9 @@ export function DiaperPageContent() {
         emptyLabel={t("diaper.empty")}
         emptyIcon="diaper"
         onDelete={(id) => {
-          void commitSave("diaper", () => deleteDiaper(id), "delete", undefined, "diaper");
+          void commitSave("diaper", () => deleteDiaper(id), "delete", undefined, "diaper", undefined, {
+            removeId: id,
+          });
         }}
         onEdit={setEditingId}
       />
@@ -66,7 +68,14 @@ export function DiaperPageContent() {
         <DialogContent className="max-h-[min(90vh,760px)] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
           <DialogTitle className="sr-only">{t("diaper.edit")}</DialogTitle>
           {editing ? (
-            <DiaperLogForm key={editing.id} initial={editing} onSaved={() => setEditingId(null)} />
+            <DiaperLogForm
+              key={editing.id}
+              initial={editing}
+              onSaved={(entry) => {
+                summary.selectHistoryDate(entry.date);
+                setEditingId(null);
+              }}
+            />
           ) : null}
         </DialogContent>
       </Dialog>

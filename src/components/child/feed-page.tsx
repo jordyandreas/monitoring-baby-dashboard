@@ -55,7 +55,7 @@ export function FeedPageContent() {
           />
         ) : null}
       </SideBySide>
-      <FeedLogForm />
+      <FeedLogForm onSaved={(entry) => summary.selectHistoryDate(entry.date)} />
       <FeedRangeSummary entries={feeds} link={summary} />
       <ChildDayHistory
         selectedDate={summary.day}
@@ -68,7 +68,9 @@ export function FeedPageContent() {
         emptyLabel={t("feed.empty")}
         emptyIcon="feed"
         onDelete={(id) => {
-          void commitSave("feed", () => deleteFeed(id), "delete", undefined, "feed");
+          void commitSave("feed", () => deleteFeed(id), "delete", undefined, "feed", undefined, {
+            removeId: id,
+          });
         }}
         onEdit={setEditingId}
       />
@@ -81,7 +83,14 @@ export function FeedPageContent() {
         <DialogContent className="max-h-[min(90vh,760px)] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
           <DialogTitle className="sr-only">{t("feed.edit")}</DialogTitle>
           {editing ? (
-            <FeedLogForm key={editing.id} initial={editing} onSaved={() => setEditingId(null)} />
+            <FeedLogForm
+              key={editing.id}
+              initial={editing}
+              onSaved={(entry) => {
+                summary.selectHistoryDate(entry.date);
+                setEditingId(null);
+              }}
+            />
           ) : null}
         </DialogContent>
       </Dialog>

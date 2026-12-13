@@ -56,7 +56,7 @@ export function FeedLogForm({
   initial,
   embedded,
 }: {
-  onSaved?: () => void;
+  onSaved?: (entry: FeedEntry) => void;
   initial?: FeedEntry;
   embedded?: boolean;
 }) {
@@ -90,14 +90,22 @@ export function FeedLogForm({
             : { date, time, kind, amountMl: Math.round(ml) };
         const entry = { id: initial?.id ?? crypto.randomUUID(), ...next };
         const text = feedShareText(entry, t);
-        void commitSave("feed", () => saveFeed(entry), initial ? "update" : "save", text, "feed").then((ok) => {
+        void commitSave(
+          "feed",
+          () => saveFeed(entry),
+          initial ? "update" : "save",
+          text,
+          "feed",
+          undefined,
+          { upsert: entry },
+        ).then((ok) => {
           if (!ok) return;
           if (!initial) {
             if (kind === "breast") setMinutes("");
             else setAmount("");
             setTime(getCurrentTimeString());
           }
-          onSaved?.();
+          onSaved?.(entry);
         });
       }}
     >
@@ -162,7 +170,7 @@ export function PumpLogForm({
   initial,
   embedded,
 }: {
-  onSaved?: () => void;
+  onSaved?: (entry: PumpEntry) => void;
   initial?: PumpEntry;
   embedded?: boolean;
 }) {
@@ -190,13 +198,21 @@ export function PumpLogForm({
           amountMl: Math.round(ml),
         };
         const text = pumpShareText(entry, t);
-        void commitSave("pump", () => savePump(entry), initial ? "update" : "save", text, "pump").then((ok) => {
+        void commitSave(
+          "pump",
+          () => savePump(entry),
+          initial ? "update" : "save",
+          text,
+          "pump",
+          undefined,
+          { upsert: entry },
+        ).then((ok) => {
           if (!ok) return;
           if (!initial) {
             setAmount("");
             setTime(getCurrentTimeString());
           }
-          onSaved?.();
+          onSaved?.(entry);
         });
       }}
     >
@@ -223,7 +239,7 @@ export function DiaperLogForm({
   initial,
   embedded,
 }: {
-  onSaved?: () => void;
+  onSaved?: (entry: DiaperEntry) => void;
   initial?: DiaperEntry;
   embedded?: boolean;
 }) {
@@ -260,10 +276,18 @@ export function DiaperLogForm({
           kind === "both"
             ? undefined
             : t(initial ? "toast.diaperKindUpdated" : "toast.diaperKindSaved", { kind: loggedAs });
-        void commitSave("diaper", () => saveDiaper(entry), initial ? "update" : "save", text, "diaper", detail).then((ok) => {
+        void commitSave(
+          "diaper",
+          () => saveDiaper(entry),
+          initial ? "update" : "save",
+          text,
+          "diaper",
+          detail,
+          { upsert: entry },
+        ).then((ok) => {
           if (!ok) return;
           if (!initial) setTime(getCurrentTimeString());
-          onSaved?.();
+          onSaved?.(entry);
         });
       }}
     >
@@ -339,7 +363,7 @@ export function SleepLogForm({
   entries = [],
   children,
 }: {
-  onSaved?: () => void;
+  onSaved?: (entry: SleepEntry) => void;
   initial?: SleepEntry;
   entries?: SleepEntry[];
   embedded?: boolean;
@@ -374,17 +398,23 @@ export function SleepLogForm({
             : t("toast.sleepWoke", { time: formatTimeLabel(time, locale) });
         const text = sleepShareText(entry, [...entries.filter((row) => row.id !== entry.id), entry], t);
         setSaving(true);
-        void commitSave("sleep", () => saveSleep(entry), editing ? "update" : "save", text, "sleep", detail).then(
-          (ok) => {
-            setSaving(false);
-            if (!ok) return;
-            if (!initial) {
-              setDate(getTodayDateStr());
-              setTime(getCurrentTimeString());
-            }
-            onSaved?.();
-          },
-        );
+        void commitSave(
+          "sleep",
+          () => saveSleep(entry),
+          editing ? "update" : "save",
+          text,
+          "sleep",
+          detail,
+          { upsert: entry },
+        ).then((ok) => {
+          setSaving(false);
+          if (!ok) return;
+          if (!initial) {
+            setDate(getTodayDateStr());
+            setTime(getCurrentTimeString());
+          }
+          onSaved?.(entry);
+        });
       }}
     >
       {children}
@@ -428,7 +458,7 @@ export function SleepTracker({
   withStatus = true,
 }: {
   entries: SleepEntry[];
-  onSaved?: () => void;
+  onSaved?: (entry: SleepEntry) => void;
   embedded?: boolean;
   withStatus?: boolean;
 }) {
@@ -464,7 +494,13 @@ export function SleepTracker({
 }
 
 /** For places that do not already load sleep logs, like the quick-log button. */
-export function SleepQuickLog({ onSaved, embedded }: { onSaved?: () => void; embedded?: boolean }) {
+export function SleepQuickLog({
+  onSaved,
+  embedded,
+}: {
+  onSaved?: (entry: SleepEntry) => void;
+  embedded?: boolean;
+}) {
   const { signedIn } = useSupabase();
   const { data } = useRemote("sleep", listSleeps, signedIn);
   if (!data) return <SleepFormSkeleton embedded={embedded} />;

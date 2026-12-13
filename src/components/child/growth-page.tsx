@@ -161,6 +161,8 @@ export function GrowthPageContent() {
             "delete",
             undefined,
             "growth",
+            undefined,
+            { removeId: id },
           );
         }}
       />

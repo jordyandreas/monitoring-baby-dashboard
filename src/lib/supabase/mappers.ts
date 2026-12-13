@@ -92,7 +92,7 @@ export function kickToRow(
 export function rowToKick(row: KickRow): KickEntry {
   return {
     id: row.id,
-    date: row.logged_date,
+    date: row.logged_date.slice(0, 10),
     time: nullTimeToEmpty(row.logged_time),
   };
 }
@@ -113,7 +113,7 @@ export function waterToRow(
 export function rowToWater(row: WaterRow): WaterEntry {
   return {
     id: row.id,
-    date: row.logged_date,
+    date: row.logged_date.slice(0, 10),
     time: nullTimeToEmpty(row.logged_time),
     amountMl: row.amount_ml,
   };

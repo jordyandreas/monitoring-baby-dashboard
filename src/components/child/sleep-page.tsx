@@ -39,7 +39,11 @@ export function SleepPageContent() {
   return (
     <LogScreen>
       <LastLogLine items={sleepLastStatuses(sleeps, t, locale)} />
-      <SleepTracker entries={sleeps} withStatus={false} />
+      <SleepTracker
+        entries={sleeps}
+        withStatus={false}
+        onSaved={(entry) => summary.selectHistoryDate(entry.date)}
+      />
       <SleepRangeSummary entries={sleeps} link={summary} />
       <ChildDayHistory
         selectedDate={summary.day}
@@ -52,7 +56,9 @@ export function SleepPageContent() {
         emptyLabel={t("sleep.empty")}
         emptyIcon="sleep"
         onDelete={(id) => {
-          void commitSave("sleep", () => deleteSleep(id), "delete", undefined, "sleep");
+          void commitSave("sleep", () => deleteSleep(id), "delete", undefined, "sleep", undefined, {
+            removeId: id,
+          });
         }}
         onEdit={setEditingId}
       />
@@ -65,7 +71,15 @@ export function SleepPageContent() {
         <DialogContent className="max-h-[min(90vh,760px)] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
           <DialogTitle className="sr-only">{t("sleep.edit")}</DialogTitle>
           {editing ? (
-            <SleepLogForm key={editing.id} initial={editing} entries={sleeps} onSaved={() => setEditingId(null)} />
+            <SleepLogForm
+              key={editing.id}
+              initial={editing}
+              entries={sleeps}
+              onSaved={(entry) => {
+                summary.selectHistoryDate(entry.date);
+                setEditingId(null);
+              }}
+            />
           ) : null}
         </DialogContent>
       </Dialog>

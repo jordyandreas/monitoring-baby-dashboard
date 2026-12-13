@@ -28,8 +28,8 @@ export async function replaceGrowthDay(
 }
 
 export async function listGrowth(): Promise<GrowthEntry[]> {
-  return withAccount(async (supabase, userId) => {
-    const { data, error } = await supabase.from("growth_logs").select("*").eq("user_id", userId);
+  return withAccount(async (supabase) => {
+    const { data, error } = await supabase.from("growth_logs").select("*");
     if (error) throw new Error(error.message);
     return (data ?? []).map(rowToGrowth);
   });
@@ -37,7 +37,12 @@ export async function listGrowth(): Promise<GrowthEntry[]> {
 
 export async function saveGrowth(entry: GrowthEntry): Promise<void> {
   return withAccount(async (supabase, userId) => {
-    await throwOnError(supabase.from("growth_logs").upsert(growthToRow(userId, entry)));
+    const { data, error } = await supabase
+      .from("growth_logs")
+      .upsert(growthToRow(userId, entry))
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error("Growth was not saved");
   });
 }
 

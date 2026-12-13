@@ -29,6 +29,12 @@ function clock(value: string): string {
   return value.length === 5 ? `${value}:00` : value;
 }
 
+/** PostgREST date is YYYY-MM-DD; tolerate accidental timestamptz strings. */
+function dateOnly(value: string | null | undefined): string {
+  if (!value) return "";
+  return value.slice(0, 10);
+}
+
 function num(value: number | string | null | undefined): number | undefined {
   if (value === null || value === undefined || value === "") return undefined;
   const n = typeof value === "number" ? value : Number(value);
@@ -98,7 +104,7 @@ export function rowToFeed(row: Tables["feed_logs"]["Row"]): FeedEntry {
     row.side === "left" || row.side === "right" || row.side === "both" ? row.side : undefined;
   const entry: FeedEntry = {
     id: row.id,
-    date: row.logged_date,
+    date: dateOnly(row.logged_date),
     time: hhmm(row.logged_time),
     kind,
   };
@@ -121,7 +127,7 @@ export function pumpToRow(userId: string, entry: PumpEntry): Tables["pump_logs"]
 export function rowToPump(row: Tables["pump_logs"]["Row"]): PumpEntry {
   return {
     id: row.id,
-    date: row.logged_date,
+    date: dateOnly(row.logged_date),
     time: hhmm(row.logged_time),
     amountMl: row.amount_ml,
   };
@@ -144,7 +150,7 @@ export function rowToDiaper(row: Tables["diaper_logs"]["Row"]): DiaperEntry {
   const kind = row.kind === "pee" || row.kind === "poop" || row.kind === "both" ? row.kind : "pee";
   const entry: DiaperEntry = {
     id: row.id,
-    date: row.logged_date,
+    date: dateOnly(row.logged_date),
     time: hhmm(row.logged_time),
     kind,
   };
@@ -173,7 +179,7 @@ export function sleepToRow(userId: string, entry: SleepEntry): Tables["sleep_log
 export function rowToSleep(row: Tables["sleep_logs"]["Row"]): SleepEntry {
   return {
     id: row.id,
-    date: row.logged_date,
+    date: dateOnly(row.logged_date),
     time: hhmm(row.logged_time),
     kind: row.kind === "wake" ? "wake" : "sleep",
   };
@@ -191,7 +197,7 @@ export function growthToRow(userId: string, entry: GrowthEntry): Tables["growth_
 }
 
 export function rowToGrowth(row: Tables["growth_logs"]["Row"]): GrowthEntry {
-  const entry: GrowthEntry = { id: row.id, date: row.measured_on };
+  const entry: GrowthEntry = { id: row.id, date: dateOnly(row.measured_on) };
   const weightKg = num(row.weight_kg);
   const lengthCm = num(row.length_cm);
   const headCm = num(row.head_cm);
@@ -217,7 +223,7 @@ export function rowToFood(row: Tables["food_logs"]["Row"]): FoodEntry {
   const slot = foodSlot(row.slot);
   return {
     id: row.id,
-    date: row.logged_date,
+    date: dateOnly(row.logged_date),
     time: hhmm(row.logged_time),
     name: row.name,
     ...(slot ? { slot } : {}),
@@ -246,7 +252,7 @@ export function rowToHealth(row: Tables["health_logs"]["Row"]): HealthEntry {
     : "medicine";
   return {
     id: row.id,
-    date: row.logged_date,
+    date: dateOnly(row.logged_date),
     time: hhmm(row.logged_time),
     kind,
     name: kind === "medicine" ? row.name : "",
@@ -272,7 +278,7 @@ export function rowToPotty(row: Tables["potty_logs"]["Row"]): PottyEntry {
       : "pee";
   return {
     id: row.id,
-    date: row.logged_date,
+    date: dateOnly(row.logged_date),
     time: hhmm(row.logged_time),
     kind,
   };

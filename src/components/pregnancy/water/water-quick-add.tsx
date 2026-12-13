@@ -32,13 +32,10 @@ export function WaterQuickAdd() {
 
   const add = (amountMl: number) => {
     const now = getNowFields();
-    void commitSave(
-      "water",
-      () => insertWater({ ...now, amountMl, id: crypto.randomUUID() }),
-      "save",
-      undefined,
-      "water",
-    );
+    const entry = { ...now, amountMl, id: crypto.randomUUID() };
+    void commitSave("water", () => insertWater(entry), "save", undefined, "water", undefined, {
+      upsert: entry,
+    });
   };
 
   const handleAddGlass = () => {

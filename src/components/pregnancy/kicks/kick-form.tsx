@@ -32,8 +32,11 @@ export function KickForm() {
   const gender = baby?.gender;
   const kickLabel = getKickButtonLabel(gender, t);
 
-  const save = (entry: { date: string; time: string }) => {
-    void commitSave("kicks", () => insertKick({ ...entry, id: crypto.randomUUID() }), "save", undefined, "kick");
+  const save = (fields: { date: string; time: string }) => {
+    const entry = { ...fields, id: crypto.randomUUID() };
+    void commitSave("kicks", () => insertKick(entry), "save", undefined, "kick", undefined, {
+      upsert: entry,
+    });
   };
 
   const handleQuickAdd = () => {

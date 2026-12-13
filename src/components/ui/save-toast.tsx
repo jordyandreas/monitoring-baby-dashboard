@@ -4,7 +4,7 @@ import { Check, CircleAlert, X } from "lucide-react";
 import { toast, Toaster, type ExternalToast } from "sonner";
 import { useLocale } from "@/components/providers/locale-provider";
 import { openWhatsAppShare } from "@/lib/child/whatsapp-share";
-import { notifyDataRefresh } from "@/lib/refresh";
+import { notifyDataRefresh, type DataRefreshPatch } from "@/lib/refresh";
 import { cn } from "@/utils/cn";
 
 const TOAST_MS = 5000;
@@ -356,11 +356,12 @@ export async function commitSave(
   whatsappText?: string,
   topic?: SaveToastTopic,
   detail?: string,
+  patch?: DataRefreshPatch,
 ): Promise<boolean> {
   const id = showSaveToast("success", undefined, action, whatsappText, topic, detail);
   try {
     await run();
-    notifyDataRefresh(feature);
+    notifyDataRefresh(feature, patch);
     return true;
   } catch {
     showSaveToast("error", id, action, undefined, topic);

@@ -47,7 +47,7 @@ export function HealthPageContent() {
       </div>
       {tab === "temperature" ? (
         <section className="space-y-4">
-          <TemperatureLogForm />
+          <TemperatureLogForm onSaved={(entry) => summary.selectHistoryDate(entry.date)} />
           <DayCountCard
             items={[
               {
@@ -70,14 +70,16 @@ export function HealthPageContent() {
             emptyLabel={t("health.temperatureEmpty")}
             emptyIcon="temperature"
             onDelete={(id) => {
-              void commitSave("health", () => deleteHealth(id), "delete", undefined, "temperature");
+              void commitSave("health", () => deleteHealth(id), "delete", undefined, "temperature", undefined, {
+                removeId: id,
+              });
             }}
             onEdit={setEditingId}
           />
         </section>
       ) : (
         <section className="space-y-4">
-          <MedicineLogForm />
+          <MedicineLogForm onSaved={(entry) => summary.selectHistoryDate(entry.date)} />
           <DayCountCard items={[{ label: t("health.medicineCount"), value: String(dayMedicines.length) }]} />
           <ChildDayHistory
             selectedDate={summary.day}
@@ -89,13 +91,19 @@ export function HealthPageContent() {
             emptyLabel={t("health.medicineEmpty")}
             emptyIcon="medicine"
             onDelete={(id) => {
-              void commitSave("health", () => deleteHealth(id), "delete", undefined, "medicine");
+              void commitSave("health", () => deleteHealth(id), "delete", undefined, "medicine", undefined, {
+                removeId: id,
+              });
             }}
             onEdit={setEditingId}
           />
         </section>
       )}
-      <HealthEditDialog editing={editing} onClose={() => setEditingId(null)} />
+      <HealthEditDialog
+        editing={editing}
+        onClose={() => setEditingId(null)}
+        onSavedDate={summary.selectHistoryDate}
+      />
     </LogScreen>
   );
 }
@@ -125,9 +133,21 @@ function HealthTab({
   );
 }
 
-function HealthEditDialog({ editing, onClose }: { editing: HealthEntry | null; onClose: () => void }) {
+function HealthEditDialog({
+  editing,
+  onClose,
+  onSavedDate,
+}: {
+  editing: HealthEntry | null;
+  onClose: () => void;
+  onSavedDate: (date: string) => void;
+}) {
   const { t } = useLocale();
   const title = editing?.kind === "medicine" ? t("health.medicineEdit") : t("health.temperatureEdit");
+  const afterSave = (entry: HealthEntry) => {
+    onSavedDate(entry.date);
+    onClose();
+  };
   return (
     <Dialog
       open={editing !== null}
@@ -138,10 +158,10 @@ function HealthEditDialog({ editing, onClose }: { editing: HealthEntry | null; o
       <DialogContent className="max-h-[min(90vh,760px)] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
         {editing?.kind === "temperature" ? (
-          <TemperatureLogForm key={editing.id} initial={editing} onSaved={onClose} />
+          <TemperatureLogForm key={editing.id} initial={editing} onSaved={afterSave} />
         ) : null}
         {editing?.kind === "medicine" ? (
-          <MedicineLogForm key={editing.id} initial={editing} onSaved={onClose} />
+          <MedicineLogForm key={editing.id} initial={editing} onSaved={afterSave} />
         ) : null}
       </DialogContent>
     </Dialog>
